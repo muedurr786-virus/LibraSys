@@ -1,0 +1,6 @@
+{
+  "name": "LibraSys",
+  "description": "Role-based library management system where admins manage books and create student/teacher IDs, while members browse books and manage their own profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

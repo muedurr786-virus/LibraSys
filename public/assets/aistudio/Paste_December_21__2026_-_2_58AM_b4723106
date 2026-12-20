@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>LibraSys — Library Management System</title>
+<style>
+  :root{--bg:#0f1116;--panel:#151821;--panel2:#1b1f2a;--border:#262c3a;--text:#e7eaf0;
+    --muted:#929ab0;--accent:#22c55e;--blue:#3b82f6;--orange:#f59e0b;--red:#ef4444;--purple:#a855f7;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button{font-family:inherit}
+  .btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:6px;cursor:pointer;font-size:13px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#08110b;font-weight:600}
+  .btn.danger{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.5);color:#f87171}
+  .btn.small{padding:4px 9px;font-size:12px}
+  .btn.full{width:100%}
+  .inp{background:#0d1017;border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px 10px;font-size:13px;outline:none}
+  .inp:focus{border-color:var(--accent)}
+  label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);margin-bottom:12px}
+  label .inp{width:100%}
+  .muted{color:var(--muted)} .small{font-size:12px} .mono{font-family:var(--mono)}
+  .center{text-align:center} .right{justify-content:flex-end} .between{justify-content:space-between}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  h2{margin:4px 0 12px} h3{margin:0 0 10px;font-size:15px}
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:radial-gradient(900px 500px at 15% 0%,#182236,transparent),var(--bg)}
+  .login-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:28px;width:370px}
+  .logo{font-size:22px;font-weight:700}
+  .logo b{color:var(--accent)}
+  .hintbox{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.35);border-radius:8px;padding:10px 12px;font-size:12.5px;margin-top:14px;line-height:1.7}
+  .hintbox.ok{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.45)}
+  #app{display:flex;flex-direction:column;height:100vh}
+  .topbar{display:flex;align-items:center;gap:10px;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--border)}
+  .spacer{flex:1}
+  .main{flex:1;display:flex;min-height:0}
+  aside{width:225px;background:var(--panel);border-right:1px solid var(--border);padding:12px 10px}
+  .nav{display:block;width:100%;text-align:left;background:none;border:none;color:var(--muted);
+    padding:10px 12px;border-radius:8px;cursor:pointer;font-size:13.5px;margin-bottom:2px}
+  .nav:hover{background:var(--panel2);color:var(--text)}
+  .nav.active{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+  #content{flex:1;padding:18px 24px;overflow:auto;min-width:0}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin:14px 0}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .card .ic{font-size:20px} .card .big{font-size:26px;font-weight:700;margin-top:4px}
+  .panel2{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  @media(max-width:900px){.cols,.grid2{grid-template-columns:1fr}}
+  .tblwrap{overflow:auto;border:1px solid var(--border);border-radius:10px;margin-top:8px}
+  .tbl{width:100%;border-collapse:collapse}
+  .tbl th{background:var(--panel2);text-align:left;padding:10px;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+  .tbl td{padding:9px 10px;border-top:1px solid var(--border);font-size:13px;vertical-align:top}
+  .tbl tr:hover td{background:rgba(255,255,255,.02)}
+  .badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:9px;letter-spacing:.5px}
+  .badge.admin{color:#16a34a;background:rgba(34,197,94,.14)}
+  .badge.student{color:#3b82f6;background:rgba(59,130,246,.14)}
+  .badge.teacher{color:#a855f7;background:rgba(168,85,247,.14)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;width:420px;max-width:100%}
+  .toast{position:fixed;right:16px;bottom:16px;background:var(--panel2);border:1px solid var(--border);
+    padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
+  .toast.show{opacity:1} .toast.ok{border-color:var(--accent)} .toast.warn{border-color:var(--orange)}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <div class="logo">📚 Libra<b>Sys</b></div>
+    <p class="muted small" style="margin-top:2px">Library Management System</p>
+    <form id="loginForm" style="margin-top:16px">
+      <label>User ID<input id="loginId" class="inp" placeholder="admin / STU-0001 / TCH-0001" required></label>
+      <label>Password<input id="loginPass" class="inp" type="password" placeholder="••••••••" required></label>
+      <button class="btn primary full">Login →</button>
+    </form>
+    <div class="hintbox">
+      <b>Demo admin login:</b> ID <code class="mono">admin</code> · password <code class="mono">admin123</code><br>
+      Student & Teacher accounts are created by the admin only.
+    </div>
+    <p class="muted small center" style="margin-bottom:0;opacity:.7">Educational demo — data is stored in your browser only.</p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" style="display:none">
+  <div class="topbar">
+    <div class="logo">📚 Libra<b>Sys</b></div>
+    <div class="spacer"></div>
+    <span id="whoami"></span>
+    <button class="btn" id="logoutBtn">Logout</button>
+  </div>
+  <div class="main">
+    <aside>
+      <nav id="navAdmin" style="display:none">
+        <button class="nav" data-view="dashboard">📊 Dashboard</button>
+        <button class="nav" data-view="books">📚 Books</button>
+        <button class="nav" data-view="users">👥 Students & Teachers</button>
+        <button class="nav" data-view="account">⚙️ My Account</button>
+      </nav>
+      <nav id="navMember" style="display:none">
+        <button class="nav" data-view="dashboard">📊 Dashboard</button>
+        <button class="nav" data-view="books">📖 Browse Books</button>
+        <button class="nav" data-view="profile">👤 My Profile</button>
+      </nav>
+    </aside>
+    <main id="content">
+      <section id="view-dashboard" style="display:none"></section>
+      <section id="view-books" style="display:none"></section>
+      <section id="view-users" style="display:none"></section>
+      <section id="view-profile" style="display:none"></section>
+      <section id="view-account" style="display:none"></section>
+    </main>
+  </div>
+</div>
+
+<!-- ============ BOOK MODAL ============ -->
+<div class="modal" id="modal" style="display:none">
+  <div class="modal-card">
+    <h3 id="modalTitle">➕ Add Book</h3>
+    <form id="bookForm">
+      <label>Title *<input id="bTitle" class="inp" required></label>
+      <label>Author *<input id="bAuthor" class="inp" required></label>
+      <div class="grid2">
+        <label>Category<input id="bCategory" class="inp" placeholder="e.g. Programming"></label>
+        <label>Copies<input id="bCopies" class="inp" type="number" min="1" value="1"></label>
+      </div>
+      <label>ISBN<input id="bIsbn" class="inp"></label>
+      <div class="row right" style="margin-top:6px">
+        <button type="button" class="btn" id="modalCancel">Cancel</button>
+        <button type="submit" class="btn primary">💾 Save Book</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LS={users:'lib_users',books:'lib_books',session:'lib_session',seq:'lib_seq'};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const persist=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const esc=s=>(s??'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(4,'0');
+const fmtDate=ts=>new Date(ts).toLocaleDateString();
+const toast=(m,kind='ok')=>{const t=$('#toast');t.textContent=m;t.className='toast show '+kind;
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)};
+
+/* ---------- seed data (first run only) ---------- */
+let users=load(LS.users,null);
+if(!users){
+  users=[{id:'admin-core',role:'admin',loginId:'admin',name:'Administrator',
+    email:'admin@library.local',phone:'',dept:'',password:'admin123',createdAt:Date.now()}];
+  persist(LS.users,users);
+}
+let books=load(LS.books,null);
+if(!books){
+  books=[
+    {id:uid(),title:'Clean Code',author:'Robert C. Martin',category:'Programming',isbn:'978-0132350884',copies:5},
+    {id:uid(),title:'Introduction to Algorithms',author:'Cormen, Leiserson, Rivest, Stein',category:'Computer Science',isbn:'978-0262033848',copies:3},
+    {id:uid(),title:'Operating System Concepts',author:'Silberschatz & Galvin',category:'Computer Science',isbn:'978-1118063330',copies:2},
+    {id:uid(),title:'A Brief History of Time',author:'Stephen Hawking',category:'Science',isbn:'978-0553380163',copies:4},
+    {id:uid(),title:'Digital Design',author:'M. Morris Mano',category:'Electronics',isbn:'978-0133760195',copies:6},
+    {id:uid(),title:"Harry Potter and the Philosopher's Stone",author:'J. K. Rowling',category:'Fiction',isbn:'978-0747532699',copies:8}
+  ];
+  persist(LS.books,books);
+}
+let seq=load(LS.seq,{stu:0,tch:0});
+let currentUser=null,currentView='dashboard',editingBookId=null,bookQuery='';
+
+/* ---------- auth & header ---------- */
+function refreshHeader(){
+  $('#whoami').innerHTML=`<b>${esc(currentUser.name)}</b>
+    <span class="badge ${currentUser.role}">${currentUser.role.toUpperCase()}</span>
+    <span class="muted small mono">${esc(currentUser.loginId)}</span>`;
+}
+function enterApp(){
+  $('#loginScreen').style.display='none';
+  $('#app').style.display='flex';
+  refreshHeader();
+  $('#navAdmin').style.display=currentUser.role==='admin'?'block':'none';
+  $('#navMember').style.display=currentUser.role==='admin'?'none':'block';
+  showView('dashboard');
+}
+function doLogout(){
+  localStorage.removeItem(LS.session);
+  currentUser=null;
+  $('#app').style.display='none';
+  $('#loginScreen').style.display='flex';
+  $('#loginForm').reset();
+}
+ $('#loginForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const id=$('#loginId').value.trim().toLowerCase();
+  const pass=$('#loginPass').value;
+  const u=users.find(x=>x.loginId.toLowerCase()===id&&x.password===pass);
+  if(!u){toast('Wrong ID or password','warn');return;}
+  currentUser=u;persist(LS.session,u.id);enterApp();
+  toast('Welcome, '+u.name+' 👋');
+});
+ $('#logoutBtn').onclick=doLogout;
+
+/* ---------- router ---------- */
+const RENDER={dashboard:renderDashboard,books:renderBooks,users:renderUsers,profile:renderProfile,account:renderAccount};
+function showView(v){
+  if(currentUser.role!=='admin'&&(v==='users'||v==='account'))v='dashboard';
+  if(currentUser.role==='admin'&&v==='profile')v='account';
+  currentView=v;
+  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.querySelectorAll('#content>section').forEach(s=>s.style.display='none');
+  $('#view-'+v).style.display='block';
+  RENDER[v]();
+}
+document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+
+/* ---------- dashboard ---------- */
+const statCard=(ic,label,val)=>`<div class="card"><div class="ic">${ic}</div>
+  <div class="muted small">${label}</div><div class="big">${val}</div></div>`;
+function renderDashboard(){
+  const sec=$('#view-dashboard');
+  if(currentUser.role==='admin'){
+    const copies=books.reduce((s,b)=>s+(+b.copies||0),0);
+    const st=users.filter(u=>u.role==='student').length;
+    const tc=users.filter(u=>u.role==='teacher').length;
+    const latest=[...books].slice(-5).reverse();
+    const recent=[...users].filter(u=>u.role!=='admin').sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+    sec.innerHTML=`
+      <h2>Admin Dashboard</h2>
+      <div class="cards">
+        ${statCard('📚','Book titles',books.length)}
+        ${statCard('📦','Total copies',copies)}
+        ${statCard('🎓','Students',st)}
+        ${statCard('🧑‍🏫','Teachers',tc)}
+      </div>
+      <div class="row" style="margin:6px 0 14px">
+        <button class="btn primary" data-action="go" data-view="books">📚 Manage books</button>
+        <button class="btn" data-action="go" data-view="users">👥 Create student / teacher ID</button>
+      </div>
+      <div class="cols">
+        <div class="panel2"><h3>Latest books</h3>
+          <table class="tbl"><tbody>
+            ${latest.map(b=>`<tr><td><b>${esc(b.title)}</b></td><td class="muted">${esc(b.author)}</td><td>${b.copies} copies</td></tr>`).join('')
+            ||'<tr><td class="muted">No books yet</td></tr>'}
+          </tbody></table>
+        </div>
+        <div class="panel2"><h3>Recent members</h3>
+          ${recent.length?recent.map(u=>`<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+            <span><span class="badge ${u.role}">${u.role.toUpperCase()}</span> <b>${esc(u.name)}</b></span>
+            <span class="muted mono small">${esc(u.loginId)}</span></div>`).join('')
+          :'<div class="muted small">No members yet — create the first ID above.</div>'}
+        </div>
+      </div>`;
+  } else {
+    const cats=new Set(books.map(b=>b.category).filter(Boolean)).size;
+    const u=currentUser;
+    sec.innerHTML=`
+      <div class="panel2">
+        <h2 style="margin:0">Welcome, ${esc(u.name)}! 🎓</h2>
+        <p class="muted" style="margin:6px 0 0">This is your library dashboard.</p>
+        <div class="row" style="margin-top:10px">
+          <span class="badge ${u.role}">${u.role.toUpperCase()}</span>
+          <span class="mono">ID: ${esc(u.loginId)}</span>
+          <span class="muted small">Member since ${fmtDate(u.createdAt)}</span>
+        </div>
+      </div>
+      <div class="cards">
+        ${statCard('📚','Book titles',books.length)}
+        ${statCard('📦','Total copies',books.reduce((s,b)=>s+(+b.copies||0),0))}
+        ${statCard('🏷️','Categories',cats)}
+      </div>
+      <div class="panel2">
+        <h3>What you can do</h3>
+        <ul class="muted" style="margin:0;padding-left:18px;line-height:1.9">
+          <li>📖 <b>Browse & search books</b> — go to “Browse Books”</li>
+          <li>✏️ <b>Edit your information</b> — go to “My Profile”</li>
+          <li>🗑️ <b>Delete your account</b> — from “My Profile” (danger zone)</li>
+        </ul>
+        <p class="muted small" style="margin-bottom:0">Only the admin can create IDs, add books, or remove books.</p>
+      </div>
+      <div class="row"><button class="btn primary" data-action="go" data-view="books">📖 Browse books</button></div>`;
+  }
+}
+
+/* ---------- books (all roles; edit only admin) ---------- */
+function renderBooks(){
+  const sec=$('#view-books');
+  const admin=currentUser.role==='admin';
+  sec.innerHTML=`
+    <div class="row between">
+      <h2>📚 Books</h2>
+      <div class="row">
+        <input id="bookSearch" class="inp" style="width:260px" placeholder="Search title / author / category…" value="${esc(bookQuery)}">
+        ${admin?'<button class="btn primary" data-action="add-book">+ Add Book</button>':''}
+      </div>
+    </div>
+    <div class="tblwrap"><table class="tbl">
+      <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>ISBN</th><th>Copies</th>${admin?'<th>Actions</th>':''}</tr></thead>
+      <tbody id="bookRows"></tbody>
+    </table></div>
+    ${admin?'':'<p class="muted small">View only — book management is done by the admin.</p>'}`;
+  $('#bookSearch').addEventListener('input',e=>{bookQuery=e.target.value;renderBookRows();});
+  renderBookRows();
+}
+function renderBookRows(){
+  const admin=currentUser.role==='admin';
+  const q=bookQuery.toLowerCase();
+  const list=books.filter(b=>!q||[b.title,b.author,b.category,b.isbn].join(' ').toLowerCase().includes(q));
+  $('#bookRows').innerHTML=list.length?list.map(b=>`<tr>
+      <td><b>${esc(b.title)}</b></td><td>${esc(b.author)}</td><td>${esc(b.category||'—')}</td>
+      <td class="mono small">${esc(b.isbn||'—')}</td><td>${b.copies}</td>
+      ${admin?`<td><div class="actions">
+        <button class="btn small" data-action="edit-book" data-id="${b.id}">✏️ Edit</button>
+        <button class="btn small danger" data-action="del-book" data-id="${b.id}">🗑 Delete</button></div></td>`:''}
+    </tr>`).join('')
+    :`<tr><td colspan="${admin?6:5}" class="muted center">No books found</td></tr>`;
+}
+
+/* ---------- book modal ---------- */
+function openBookModal(b){
+  editingBookId=b?b.id:null;
+  $('#modalTitle').textContent=b?'✏️ Edit Book':'➕ Add Book';
+  $('#bTitle').value=b?b.title:''; $('#bAuthor').value=b?b.author:'';
+  $('#bCategory').value=b?(b.category||''):''; $('#bIsbn').value=b?(b.isbn||''):'';
+  $('#bCopies').value=b?b.copies:1;
+  $('#modal').style.display='flex';
+  $('#bTitle').focus();
+}
+function closeModal(){$('#modal').style.display='none';editingBookId=null;}
+ $('#modalCancel').onclick=closeModal;
+ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+ $('#bookForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const data={title:$('#bTitle').value.trim(),author:$('#bAuthor').value.trim(),
+    category:$('#bCategory').value.trim(),isbn:$('#bIsbn').value.trim(),
+    copies:Math.max(1,parseInt($('#bCopies').value,10)||1)};
+  if(!data.title||!data.author){toast('Title and author are required','warn');return;}
+  if(editingBookId){Object.assign(books.find(b=>b.id===editingBookId),data);toast('Book updated ✓');}
+  else{books.push({id:uid(),...data});toast('Book added ✓');}
+  persist(LS.books,books);closeModal();
+  if(currentView==='books')renderBookRows();else showView('books');
+});
+
+/* ---------- users (admin only) ---------- */
+function genPass(){
+  const chars='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  return Array.from({length:8},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+function renderUsers(){
+  const sec=$('#view-users');
+  sec.innerHTML=`
+    <h2>👥 Students & Teachers</h2>
+    <div class="panel2">
+      <h3>➕ Create a new account <span class="muted small">(admin only)</span></h3>
+      <form id="userForm" class="grid2" onsubmit="return false">
+        <label>Role<select id="uRole" class="inp"><option value="student">🎓 Student</option><option value="teacher">🧑‍🏫 Teacher</option></select></label>
+        <label>Full name *<input id="uName" class="inp"></label>
+        <label>Email<input id="uEmail" class="inp" type="email"></label>
+        <label>Phone<input id="uPhone" class="inp"></label>
+        <label>Class / Department<input id="uDept" class="inp" placeholder="e.g. CSE 3rd Year"></label>
+        <label>Password *
+          <div class="row"><input id="uPass" class="inp" value="123456" style="flex:1">
+          <button type="button" class="btn" id="genPassBtn" title="Generate strong password">🎲</button></div>
+        </label>
+      </form>
+      <button class="btn primary" id="createUserBtn">Create Account</button>
+      <div id="createdInfo"></div>
+    </div>
+    <h3>All member accounts</h3>
+    <div class="tblwrap"><table class="tbl">
+      <thead><tr><th>Role</th><th>User ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Class / Dept</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody id="userRows"></tbody>
+    </table></div>`;
+  $('#createUserBtn').onclick=createUser;
+  $('#genPassBtn').onclick=()=>{$('#uPass').value=genPass();};
+  renderUserRows();
+}
+function createUser(){
+  const role=$('#uRole').value,name=$('#uName').value.trim(),pass=$('#uPass').value;
+  if(!name){toast('Enter the full name','warn');return;}
+  if(pass.length<4){toast('Password must be at least 4 characters','warn');return;}
+  const key=role==='student'?'stu':'tch';
+  seq[key]++;persist(LS.seq,seq);
+  const loginId=(role==='student'?'STU-':'TCH-')+pad(seq[key]);
+  const u={id:uid(),role,loginId,name,email:$('#uEmail').value.trim(),phone:$('#uPhone').value.trim(),
+    dept:$('#uDept').value.trim(),password:pass,createdAt:Date.now()};
+  users.push(u);persist(LS.users,users);
+  $('#createdInfo').innerHTML=`<div class="hintbox ok">✅ <b>${role==='student'?'Student':'Teacher'} account created!</b><br>
+    User ID: <b class="mono">${loginId}</b> &nbsp;·&nbsp; Password: <b class="mono">${esc(pass)}</b><br>
+    <span class="muted">Give these two values to the ${role} to log in.</span></div>`;
+  $('#userForm').reset();$('#uPass').value='123456';
+  renderUserRows();
+  toast('Created '+loginId);
+}
+function renderUserRows(){
+  const list=[...users].filter(u=>u.role!=='admin').sort((a,b)=>b.createdAt-a.createdAt);
+  $('#userRows').innerHTML=list.length?list.map(u=>`<tr>
+      <td><span class="badge ${u.role}">${u.role.toUpperCase()}</span></td>
+      <td class="mono"><b>${esc(u.loginId)}</b></td>
+      <td><b>${esc(u.name)}</b></td>
+      <td>${esc(u.email||'—')}</td><td>${esc(u.phone||'—')}</td><td>${esc(u.dept||'—')}</td>
+      <td class="muted small">${fmtDate(u.createdAt)}</td>
+      <td><div class="actions">
+        <button class="btn small" data-action="reset-pass" data-id="${u.id}">🔑 Reset password</button>
+        <button class="btn small danger" data-action="del-user" data-id="${u.id}">🗑 Delete</button>
+      </div></td></tr>`).join('')
+    :'<tr><td colspan="8" class="muted center">No member accounts yet</td></tr>';
+}
+
+/* ---------- profile (student / teacher) ---------- */
+function renderProfile(){
+  const sec=$('#view-profile');
+  const u=users.find(x=>x.id===currentUser.id)||currentUser;
+  sec.innerHTML=`
+    <h2>👤 My Profile</h2>
+    <div class="cols">
+      <div class="panel2">
+        <h3>✏️ Edit my information</h3>
+        <form id="profileForm">
+          <label>Full name<input id="pName" class="inp" value="${esc(u.name)}" required></label>
+          <label>Email<input id="pEmail" class="inp" type="email" value="${esc(u.email||'')}"></label>
+          <label>Phone<input id="pPhone" class="inp" value="${esc(u.phone||'')}"></label>
+          <label>Class / Department<input id="pDept" class="inp" value="${esc(u.dept||'')}"></label>
+          <label>New password <span class="muted">(leave blank to keep current)</span>
+            <input id="pPass" class="inp" type="password" placeholder="••••••••"></label>
+          <button class="btn primary">💾 Save changes</button>
+        </form>
+      </div>
+      <div>
+        <div class="panel2">
+          <h3>Account details (read-only)</h3>
+          <table class="tbl"><tbody>
+            <tr><td class="muted">User ID</td><td class="mono"><b>${esc(u.loginId)}</b></td></tr>
+            <tr><td class="muted">Role</td><td><span class="badge ${u.role}">${u.role.toUpperCase()}</span></td></tr>
+            <tr><td class="muted">Member since</td><td>${fmtDate(u.createdAt)}</td></tr>
+          </tbody></table>
+        </div>
+        <div class="panel2" style="border-color:rgba(239,68,68,.4)">
+          <h3 style="color:#f87171">⚠️ Danger zone</h3>
+          <p class="muted small">Deleting your account removes your login permanently. Books are not affected.</p>
+          <button class="btn danger" data-action="del-me">🗑 Delete my account</button>
+        </div>
+      </div>
+    </div>`;
+  $('#profileForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const t=users.find(x=>x.id===currentUser.id);if(!t)return;
+    const np=$('#pPass').value;
+    if(np&&np.length<4){toast('New password must be at least 4 characters','warn');return;}
+    t.name=$('#pName').value.trim()||t.name;
+    t.email=$('#pEmail').value.trim();
+    t.phone=$('#pPhone').value.trim();
+    t.dept=$('#pDept').value.trim();
+    if(np)t.password=np;
+    persist(LS.users,users);currentUser=t;refreshHeader();
+    toast('Profile saved ✓');
+  });
+}
+
+/* ---------- admin account ---------- */
+function renderAccount(){
+  const sec=$('#view-account');
+  const a=users.find(x=>x.id===currentUser.id)||currentUser;
+  sec.innerHTML=`
+    <h2>⚙️ My Account (Admin)</h2>
+    <div class="cols">
+      <div class="panel2">
+        <h3>Admin details</h3>
+        <form id="adminForm">
+          <label>Name<input id="aName" class="inp" value="${esc(a.name)}" required></label>
+          <label>Email<input id="aEmail" class="inp" value="${esc(a.email||'')}"></label>
+          <button class="btn primary">💾 Save</button>
+        </form>
+      </div>
+      <div class="panel2">
+        <h3>Change password</h3>
+        <form id="passForm">
+          <label>Current password<input id="curPass" class="inp" type="password" required></label>
+          <label>New password (min 4)<input id="newPass" class="inp" type="password" required></label>
+          <button class="btn primary">🔑 Update password</button>
+        </form>
+        <h3 style="margin-top:18px">Demo tools</h3>
+        <button class="btn danger" data-action="reset-all">♻️ Reset all data</button>
+        <p class="muted small">Erases everything and restores the demo data.</p>
+      </div>
+    </div>`;
+  $('#adminForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    a.name=$('#aName').value.trim()||a.name;a.email=$('#aEmail').value.trim();
+    persist(LS.users,users);currentUser=a;refreshHeader();toast('Saved ✓');
+  });
+  $('#passForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    if($('#curPass').value!==a.password){toast('Current password is wrong','warn');return;}
+    const np=$('#newPass').value;
+    if(np.length<4){toast('New password must be at least 4 characters','warn');return;}
+    a.password=np;persist(LS.users,users);
+    e.target.reset();toast('Password updated ✓');
+  });
+}
+
+/* ---------- global action dispatcher ---------- */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-action]');if(!el)return;
+  const a=el.dataset.action,id=el.dataset.id;
+  const adminOnly=['add-book','edit-book','del-book','reset-pass','del-user','reset-all'];
+  if(adminOnly.includes(a)&&(!currentUser||currentUser.role!=='admin'))return;
+  switch(a){
+    case 'go':showView(el.dataset.view);break;
+    case 'add-book':openBookModal(null);break;
+    case 'edit-book':{const b=books.find(x=>x.id===id);if(b)openBookModal(b);break;}
+    case 'del-book':{
+      const b=books.find(x=>x.id===id);if(!b)break;
+      if(!confirm(`Delete book "${b.title}"?`))break;
+      books=books.filter(x=>x.id!==id);persist(LS.books,books);
+      renderBookRows();toast('Book deleted');break;}
+    case 'reset-pass':{
+      const u=users.find(x=>x.id===id);if(!u)break;
+      const np=prompt(`New password for ${u.loginId} (${u.name}):`);
+      if(np===null)break;
+      if(np.length<4){toast('Password must be at least 4 characters','warn');break;}
+      u.password=np;persist(LS.users,users);toast('Password updated for '+u.loginId);break;}
+    case 'del-user':{
+      const u=users.find(x=>x.id===id);if(!u)break;
+      if(!confirm(`Delete account ${u.loginId} (${u.name})?\nThey will no longer be able to log in.`))break;
+      users=users.filter(x=>x.id!==id);persist(LS.users,users);
+      renderUserRows();toast('Account deleted');break;}
+    case 'del-me':{
+      if(!confirm('Delete YOUR account permanently?'))break;
+      if(!confirm('Last chance! This cannot be undone. Delete now?'))break;
+      users=users.filter(x=>x.id!==currentUser.id);persist(LS.users,users);
+      doLogout();toast('Your account has been deleted');break;}
+    case 'reset-all':{
+      if(!confirm('Erase ALL data (books + accounts) and restore demo data?'))break;
+      Object.values(LS).forEach(k=>localStorage.removeItem(k));
+      location.reload();break;}
+  }
+});
+
+/* ---------- auto-login if session exists ---------- */
+const sessId=load(LS.session,null);
+if(sessId){const u=users.find(x=>x.id===sessId);if(u){currentUser=u;enterApp();}}
+</script>
+</body>
+</html>
